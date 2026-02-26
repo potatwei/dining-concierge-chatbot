@@ -83,7 +83,7 @@ def lambda_handler(event, context):
         print(f"No restaurant found for id: {restaurant_id}")
         return {'statusCode': 400, 'body': 'Failed'}
     
-    email_restaurant = (f'Location: {' '.join(restaurant['location']['display_address'])}\n'
+    email_restaurant = (f'Location: {', '.join(restaurant['location']['display_address'])}\n'
                         f'Name: {restaurant['name']}')
     email_subject = f"Restaurant Suggestions for {cuisine} cuisine"
     email_body = (f"Here is my recommendation for {cuisine} restaurants in {location} for {headcount} people on {date} at {time}: \n\n"
@@ -111,6 +111,12 @@ def lambda_handler(event, context):
     except Exception as e:
         print(f"Error sending email with SES: {restaurant_id}")
         return {'statusCode': 400, 'body': 'Failed'}
+    
+    sqs.delete_message(
+        QueueUrl=SQS_URL,
+        ReceiptHandle=message['ReceiptHandle']
+    )
+    print('SQS Message Deleted')
     
     return {
             'statusCode': 200,
