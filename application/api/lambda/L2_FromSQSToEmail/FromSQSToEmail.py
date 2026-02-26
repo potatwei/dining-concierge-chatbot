@@ -51,7 +51,7 @@ def lambda_handler(event, context):
     headcount = message_body.get('HeadCount')
     time = message_body.get('Time')
     location = message_body.get('Location')
-    data = message_body.get('Date')
+    date = message_body.get('Date')
     
     url = f'{OPENSEARCH_ENDPOINT}/restaurants/_search/'
     query = {'query': {'match': {'Cuisine': cuisine}}}
@@ -79,9 +79,39 @@ def lambda_handler(event, context):
     
     response = table.get_item(Key={'id': restaurant_id})
     restaurant = response.get('Item')
+    if not restaurant:
+        print(f"No restaurant found for id: {restaurant_id}")
+        return {'statusCode': 400, 'body': 'Failed'}
     
-    print(json.dumps(restaurant))
-        
+    email_restaurant = (f'Location: {' '.join(restaurant['location']['display_address'])}\n'
+                        f'Name: {restaurant['name']}')
+    email_subject = f"Restaurant Suggestions for {cuisine} cuisine"
+    email_body = (f"Here is my recommendation for {cuisine} restaurants in {location} for {headcount} people on {date} at {time}: \n\n"
+                  f'{email_restaurant}')
+
+    try:
+        repsonse = ses.send_email(
+            Source = 'shihang.wei@nyu.edu',
+            Destination = {
+                'ToAddresses': ['shihang.wei@nyu.edu']
+            },
+            Message = {
+                'Subject': {
+                    'Data': email_subject,
+                    'Charset': 'UTF-8'
+                },
+                'Body': {
+                    'Text': {
+                        'Data': email_body,
+                        'Charset': 'UTF-8'
+                    }
+                }
+            }
+        )
+    except Exception as e:
+        print(f"Error sending email with SES: {restaurant_id}")
+        return {'statusCode': 400, 'body': 'Failed'}
+    
     return {
             'statusCode': 200,
             'body': 'Success'

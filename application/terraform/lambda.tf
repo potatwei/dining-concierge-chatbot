@@ -260,6 +260,25 @@ resource "aws_iam_role_policy" "l2_get_db" {
   })
 }
 
+resource "aws_iam_role_policy" "l2_send_ses" {
+  name = "l2-send-ses"
+  role = aws_iam_role.L2_FromSQSToEmail.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "ses:SendEmail",
+          "ses:SendRawEmail",
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
 resource "null_resource" "lambda_layer" {
   provisioner "local-exec" {
     command = <<EOT
