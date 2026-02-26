@@ -51,8 +51,26 @@ def lambda_handler(event, context):
     source = event['invocationSource'] 
     
     if source == 'DialogCodeHook':
+        if intent_name == 'Greeting':
+            return {
+                "sessionState": {
+                    "dialogAction": {"type": "Close"},
+                    "intent": {"name": intent_name, "slots": slots, "state": "Fulfilled"}
+                },
+                "messages": [{"contentType": "PlainText", "content": "Hi there, how can I help?"}]
+            }
+
+        if intent_name == 'ThankYou':
+            return {
+                "sessionState": {
+                    "dialogAction": {"type": "Close"},
+                    "intent": {"name": intent_name, "slots": slots, "state": "Fulfilled"}
+                },
+                "messages": [{"contentType": "PlainText", "content": "You're welcome! Have a great day."}]
+            }
+
         validation_result = validate_booking(slots)
-        
+
         if not validation_result['isValid']:
             return {
                 "sessionState": {
@@ -115,4 +133,5 @@ def lambda_handler(event, context):
                     "state": "Fulfilled"
                 }
             },
+            "messages": [{"contentType": "PlainText", "content": "You're all set. Expect my suggestions shortly! Have a good day."}]
         }

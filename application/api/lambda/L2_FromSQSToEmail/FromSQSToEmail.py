@@ -32,7 +32,10 @@ def lambda_handler(event, context):
             'body': f"Error receiving from SQS: {e}"
         }
         
-    message = response.get('Messages')[0]
+    messages = response.get('Messages')
+    if not messages:
+        return {'statusCode': 200, 'body': 'No messages'}
+    message = messages[0]
     if not message:
         return {
             'statusCode': 400,
@@ -75,25 +78,29 @@ def lambda_handler(event, context):
         return {'statusCode': 400, 'body': 'Failed'}
 
     restaurant_ids = [restaurant['_source']['RestaurantID'] for restaurant in restaurants]
-    restaurant_id = random.choice(restaurant_ids)
+    selected_restaurant_ids = random.sample(restaurant_ids, 3)
     
-    response = table.get_item(Key={'id': restaurant_id})
-    restaurant = response.get('Item')
-    if not restaurant:
-        print(f"No restaurant found for id: {restaurant_id}")
-        return {'statusCode': 400, 'body': 'Failed'}
-    
-    email_restaurant = (f'Location: {', '.join(restaurant['location']['display_address'])}\n'
-                        f'Name: {restaurant['name']}')
     email_subject = f"Restaurant Suggestions for {cuisine} cuisine"
-    email_body = (f"Here is my recommendation for {cuisine} restaurants in {location} for {headcount} people on {date} at {time}: \n\n"
-                  f'{email_restaurant}')
+    email_body = f"Here is my recommendation for {cuisine} restaurants in {location} for {headcount} people on {date} at {time}: \n\n"
+
+    for restaurant_id in selected_restaurant_ids:
+        response = table.get_item(Key={'id': restaurant_id})
+        restaurant = response.get('Item')
+        if not restaurant:
+            print(f"No restaurant found for id: {restaurant_id}")
+            return {'statusCode': 400, 'body': 'Failed'}
+        
+        email_restaurant = (f'Name: {restaurant['name']}\n'
+                            f'Location: {', '.join(restaurant['location']['display_address'])}\n'
+                            )
+        email_body += email_restaurant
+        
 
     try:
         repsonse = ses.send_email(
             Source = 'shihang.wei@nyu.edu',
             Destination = {
-                'ToAddresses': ['shihang.wei@nyu.edu']
+                'ToAddresses': [email]
             },
             Message = {
                 'Subject': {
