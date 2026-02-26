@@ -4,6 +4,7 @@ import boto3
 # import uuid
 import os
 import requests
+import random
 
 # Configuration
 sqs = boto3.client('sqs')
@@ -67,7 +68,19 @@ def lambda_handler(event, context):
     except Exception as e:
         print(f"Error putting data in opensearch: {e}")
         
-    print(response.data)
+    print(json.dumps(response.json()))
+    restaurants = response.json()['hits']['hits']
+    if not restaurants:
+        print("Error no restaurants queried from opensearch")
+        return {'statusCode': 400, 'body': 'Failed'}
+
+    restaurant_ids = [restaurant['_source']['RestaurantID'] for restaurant in restaurants]
+    restaurant_id = random.choice(restaurant_ids)
+    
+    response = table.get_item(Key={'id': restaurant_id})
+    restaurant = response.get('Item')
+    
+    print(json.dumps(restaurant))
         
     return {
             'statusCode': 200,

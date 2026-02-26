@@ -196,7 +196,8 @@ resource "aws_lambda_function" "L2_FromSQSToEmail" {
 
   runtime = "python3.12"
   handler = "FromSQSToEmail.lambda_handler"
-  timeout = 10
+  timeout = 600
+  memory_size = 256
 
   filename    = data.archive_file.L2_FromSQSToEmail.output_path
   code_sha256 = data.archive_file.L2_FromSQSToEmail.output_base64sha256
@@ -233,8 +234,27 @@ resource "aws_iam_role_policy" "l2_get_sqs" {
         Action = [
           "sqs:ReceiveMessage",
           "sqs:GetQueueAttributes",
+          "sqs:DeleteMessage",
         ]
         Resource = aws_sqs_queue.email_requests_queue.arn
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "l2_get_db" {
+  name = "l2-get-from-dynamodb"
+  role = aws_iam_role.L2_FromSQSToEmail.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem",
+        ]
+        Resource = "arn:aws:dynamodb:us-east-1:453194202463:table/YelpData"
       }
     ]
   })
